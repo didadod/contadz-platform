@@ -1,0 +1,345 @@
+// ContaDZ — PostgreSQL Schema (Prisma ORM)
+// Multi-tenant SaaS architecture for Algerian E-Commerce Accounting (SCF compliant)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum PlanTier {
+  BASIC
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentMethod {
+  COD
+  BARIDIMOB
+  CIB
+  EDAHABIA
+  BANK_TRANSFER
+  CASH
+}
+
+enum ExpenseCategory {
+  ADS
+  PACKAGING
+  DELIVERY
+  SALARIES
+  RENT
+  SOFTWARE
+  TAXES
+  SUPPLIES
+  RETURNS_LOSS
+  OTHER
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+model Tenant {
+  id           String   @id @default(cuid())
+  name         String
+  currency     String   @default("DZD")
+  locale       String   @default("ar")
+  taxNumber    String?
+  rcNumber     String?
+  wilaya       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users             User[]
+  subscription      Subscription?
+  products          Product[]
+  suppliers         Supplier[]
+  deliveryCompanies DeliveryCompany[]
+  orders            Order[]
+  expenses          Expense[]
+  scfAccounts       ScfAccount[]
+  journalEntries    JournalEntry[]
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+  aiMessages        AiChatMessage[]
+  invoices          Invoice[]
+  payments          Payment[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  role         UserRole @default(USER)
+  locale       String   @default("ar")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  auditLogs AuditLog[]
+}
+
+model Plan {
+  id            String   @id @default(cuid())
+  tier          PlanTier @unique
+  nameAr        String
+  nameFr        String
+  nameEn        String
+  priceDzd      Int
+  billingPeriod String   @default("monthly")
+  trialDays     Int      @default(14)
+  maxOrders     Int      // -1 for unlimited
+  maxProducts   Int      // -1 for unlimited
+  maxUsers      Int      @default(1)
+  hasAi         Boolean  @default(false)
+  hasScf        Boolean  @default(false)
+  hasMultiUser  Boolean  @default(false)
+  hasExport     Boolean  @default(true)
+  isPopular     Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  featuresAr    String[]
+  featuresFr    String[]
+  featuresEn    String[]
+  updatedAt     DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  tenantId           String             @unique
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planId             String
+  plan               Plan               @relation(fields: [planId], references: [id])
+  status             SubscriptionStatus @default(TRIALING)
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoiceNumber String   @unique
+  amountDzd     Int
+  planTier      PlanTier
+  status        String   @default("PAID")
+  issuedAt      DateTime @default(now())
+  dueAt         DateTime
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  amountDzd     Int
+  provider      String   // CHARGILY, CIB, EDAHABIA, BARIDIMOB, MANUAL
+  reference     String?
+  status        String   @default("COMPLETED")
+  paidAt        DateTime @default(now())
+}
+
+model Supplier {
+  id        String    @id @default(cuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  email     String?
+  wilaya    String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplierId    String?
+  supplier      Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  sku           String
+  name          String
+  category      String   @default("عام")
+  purchasePrice Decimal  @db.Decimal(12, 2)
+  salePrice     Decimal  @db.Decimal(12, 2)
+  stockQty      Int      @default(0)
+  minStockAlert Int      @default(5)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([tenantId, sku])
+}
+
+model DeliveryCompany {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name            String
+  defaultFee      Decimal  @db.Decimal(10, 2) @default(0)
+  returnFee       Decimal  @db.Decimal(10, 2) @default(0)
+  commissionRate  Decimal  @db.Decimal(5, 2)  @default(0) // percentage
+  settlementDays  Int      @default(7)
+  collectedAmount Decimal  @db.Decimal(12, 2) @default(0)
+  transferredAmt  Decimal  @db.Decimal(12, 2) @default(0)
+  contactPhone    String?
+  apiEnabled      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  orders Order[]
+}
+
+model Order {
+  id                String          @id @default(cuid())
+  tenantId          String
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderNumber       String
+  customerName      String
+  customerPhone     String
+  wilaya            String
+  commune           String
+  itemsJson         Json
+  salePrice         Decimal         @db.Decimal(12, 2)
+  purchaseCost      Decimal         @db.Decimal(12, 2)
+  deliveryCompanyId String?
+  deliveryCompany   DeliveryCompany? @relation(fields: [deliveryCompanyId], references: [id], onDelete: SetNull)
+  deliveryFee       Decimal         @db.Decimal(10, 2) @default(0)
+  commissionFee     Decimal         @db.Decimal(10, 2) @default(0)
+  returnLoss        Decimal         @db.Decimal(10, 2) @default(0)
+  packagingCost     Decimal         @db.Decimal(10, 2) @default(0)
+  paymentMethod     PaymentMethod   @default(COD)
+  status            OrderStatus     @default(PENDING)
+  cashCollected     Boolean         @default(false)
+  cashTransferred   Boolean         @default(false)
+  source            String          @default("Facebook")
+  returnReason      String?
+  orderDate         DateTime        @default(now())
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([tenantId, orderNumber])
+}
+
+model Expense {
+  id             String          @id @default(cuid())
+  tenantId       String
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title          String
+  category       ExpenseCategory @default(OTHER)
+  amount         Decimal         @db.Decimal(12, 2)
+  expenseDate    DateTime        @default(now())
+  paymentMethod  PaymentMethod   @default(CASH)
+  vendor         String?
+  notes          String?
+  attachmentName String?
+  attachmentUrl  String?
+  createdAt      DateTime        @default(now())
+}
+
+model ScfAccount {
+  id        String      @id @default(cuid())
+  tenantId  String
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code      String
+  nameAr    String
+  nameFr    String
+  type      AccountType
+  isSystem  Boolean     @default(true)
+
+  @@unique([tenantId, code])
+}
+
+model JournalEntry {
+  id          String        @id @default(cuid())
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  entryNumber String
+  entryDate   DateTime      @default(now())
+  description String
+  reference   String?
+  sourceType  String        @default("MANUAL") // ORDER, EXPENSE, SETTLEMENT, MANUAL
+  sourceId    String?
+  lines       JournalLine[]
+  createdAt   DateTime      @default(now())
+}
+
+model JournalLine {
+  id             String       @id @default(cuid())
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  accountCode    String
+  accountName    String
+  debit          Decimal      @db.Decimal(12, 2) @default(0)
+  credit         Decimal      @db.Decimal(12, 2) @default(0)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  level     String   @default("info") // info, warning, success, error
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AiChatMessage {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  role      String   // user, assistant
+  content   String
+  createdAt DateTime @default(now())
+}

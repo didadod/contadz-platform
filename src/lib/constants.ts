@@ -1,0 +1,218 @@
+import type { Plan, ScfAccount, AccountType } from "./types";
+
+export const ALGERIAN_WILAYAS = [
+  "01 - أدرار", "02 - الشلف", "03 - الأغواط", "04 - أم البواقي", "05 - باتنة",
+  "06 - بجاية", "07 - بسكرة", "08 - بشار", "09 - البليدة", "10 - البويرة",
+  "11 - تمنراست", "12 - تبسة", "13 - تلمسان", "14 - تيارت", "15 - تيزي وزو",
+  "16 - الجزائر", "17 - الجلفة", "18 - جيجل", "19 - سطيف", "20 - سعيدة",
+  "21 - سكيكدة", "22 - سيدي بلعباس", "23 - عنابة", "24 - قالمة", "25 - قسنطينة",
+  "26 - المدية", "27 - مستغانم", "28 - المسيلة", "29 - معسكر", "30 - ورقلة",
+  "31 - وهران", "32 - البيض", "33 - إليزي", "34 - برج بوعريريج", "35 - بومرداس",
+  "36 - الطارف", "37 - تندوف", "38 - تيسمسيلت", "39 - الوادي", "40 - خنشلة",
+  "41 - سوق أهراس", "42 - تيبازة", "43 - ميلة", "44 - عين الدفلى", "45 - النعامة",
+  "46 - عين تموشنت", "47 - غرداية", "48 - غليزان", "49 - تيميمون", "50 - برج باجي مختار",
+  "51 - أولاد جلال", "52 - بني عباس", "53 - عين صالح", "54 - عين قزام", "55 - تقرت",
+  "56 - جانت", "57 - المغير", "58 - المنيعة",
+];
+
+export const ORDER_SOURCES = [
+  "Facebook",
+  "Instagram",
+  "TikTok",
+  "Website",
+  "WhatsApp",
+  "YouCan / Shopify",
+  "Phone",
+  "Other",
+];
+
+export const RETURN_REASONS = [
+  "الزبون لم يرد على الهاتف",
+  "رفض الاستلام",
+  "طلب خاطئ / تغيير الرأي",
+  "عنوان غير واضح",
+  "تأخر شركة التوصيل",
+  "منتج تالف أو غير مطابق",
+  "السعر أو مصاريف التوصيل",
+  "سبب آخر",
+];
+
+export const DEFAULT_PLANS: Plan[] = [
+  {
+    id: "plan-basic",
+    tier: "BASIC",
+    nameAr: "الباقة الأساسية",
+    nameFr: "Formule Basique",
+    nameEn: "Basic Plan",
+    priceDzd: 1500,
+    billingPeriod: "monthly",
+    trialDays: 14,
+    maxOrders: 150,
+    maxProducts: 100,
+    maxUsers: 1,
+    hasAi: false,
+    hasScf: false,
+    hasMultiUser: false,
+    hasExport: true,
+    isPopular: false,
+    isActive: true,
+    featuresAr: [
+      "إدارة حتى 150 طلبية شهرياً",
+      "إدارة حتى 100 منتج ومورد",
+      "تتبع المصاريف والأرباح الأساسية",
+      "توافق كامل مع الهواتف والحواسيب",
+      "تصدير CSV وExcel",
+    ],
+    featuresFr: [
+      "Jusqu'à 150 commandes / mois",
+      "Jusqu'à 100 produits & fournisseurs",
+      "Suivi des dépenses et bénéfices",
+      "Compatible mobile et bureau",
+      "Export CSV & Excel",
+    ],
+    featuresEn: [
+      "Up to 150 orders / month",
+      "Up to 100 products & suppliers",
+      "Basic expenses & profit tracking",
+      "Mobile & desktop responsive",
+      "CSV & Excel export",
+    ],
+  },
+  {
+    id: "plan-professional",
+    tier: "PROFESSIONAL",
+    nameAr: "الباقة الاحترافية",
+    nameFr: "Formule Professionnelle",
+    nameEn: "Professional Plan",
+    priceDzd: 3000,
+    billingPeriod: "monthly",
+    trialDays: 14,
+    maxOrders: -1,
+    maxProducts: -1,
+    maxUsers: 5,
+    hasAi: true,
+    hasScf: true,
+    hasMultiUser: true,
+    hasExport: true,
+    isPopular: true,
+    isActive: true,
+    featuresAr: [
+      "طلبيات ومنتجات غير محدودة",
+      "النظام المحاسبي المالي الجزائري SCF",
+      "دفتر اليومية والأستاذ والقيود الآلية",
+      "مساعد الذكاء الاصطناعي ContaDZ AI",
+      "إدارة شركات التوصيل وتحليل المرتجعات",
+      "تقارير PDF وExcel متقدمة",
+    ],
+    featuresFr: [
+      "Commandes et produits illimités",
+      "Comptabilité algérienne SCF complète",
+      "Journal, grand livre & écritures auto",
+      "Assistant financier ContaDZ AI",
+      "Transporteurs & analyse des retours",
+      "Rapports PDF & Excel avancés",
+    ],
+    featuresEn: [
+      "Unlimited orders & products",
+      "Full Algerian SCF accounting",
+      "Journal, ledger & auto entries",
+      "ContaDZ AI financial assistant",
+      "Delivery carriers & returns analysis",
+      "Advanced PDF & Excel reports",
+    ],
+  },
+  {
+    id: "plan-enterprise",
+    tier: "ENTERPRISE",
+    nameAr: "باقة الشركات",
+    nameFr: "Formule Entreprise",
+    nameEn: "Enterprise Plan",
+    priceDzd: 6000,
+    billingPeriod: "monthly",
+    trialDays: 14,
+    maxOrders: -1,
+    maxProducts: -1,
+    maxUsers: 25,
+    hasAi: true,
+    hasScf: true,
+    hasMultiUser: true,
+    hasExport: true,
+    isPopular: false,
+    isActive: true,
+    featuresAr: [
+      "كل مزايا الباقة الاحترافية",
+      "حتى 25 مستخدماً بصلاحيات منفصلة",
+      "تقارير جبائية ومحاسبية متقدمة",
+      "دعم API وربط شركات التوصيل",
+      "نسخ احتياطي وسجل عمليات كامل",
+      "دعم فني ذو أولوية",
+    ],
+    featuresFr: [
+      "Toutes les fonctions Professionnelles",
+      "Jusqu'à 25 utilisateurs avec rôles",
+      "Rapports fiscaux et comptables avancés",
+      "API & intégration transporteurs",
+      "Sauvegardes & journal d'audit complet",
+      "Support technique prioritaire",
+    ],
+    featuresEn: [
+      "Everything in Professional",
+      "Up to 25 users with role permissions",
+      "Advanced tax & financial reports",
+      "API & carrier integrations",
+      "Backups & full audit log",
+      "Priority technical support",
+    ],
+  },
+];
+
+// Algerian SCF (Système Comptable Financier) Chart of Accounts
+export const DEFAULT_SCF_ACCOUNTS: Array<{
+  code: string;
+  nameAr: string;
+  nameFr: string;
+  type: AccountType;
+}> = [
+  { code: "300", nameAr: "مخزونات البضائع", nameFr: "Stocks de marchandises", type: "ASSET" },
+  { code: "401", nameAr: "موردو المخزونات والخدمات", nameFr: "Fournisseurs de stocks et services", type: "LIABILITY" },
+  { code: "411", nameAr: "الزبائن", nameFr: "Clients", type: "ASSET" },
+  { code: "4112", nameAr: "مستحقات لدى شركات التوصيل", nameFr: "Créances transporteurs COD", type: "ASSET" },
+  { code: "445", nameAr: "الدولة - الرسوم على رقم الأعمال (TVA)", nameFr: "État - TVA", type: "LIABILITY" },
+  { code: "512", nameAr: "البنوك والحسابات الجارية (CCP / البنك)", nameFr: "Banques et comptes courants", type: "ASSET" },
+  { code: "530", nameAr: "الصندوق", nameFr: "Caisse", type: "ASSET" },
+  { code: "600", nameAr: "مشتريات البضائع المباعة (COGS)", nameFr: "Achats de marchandises vendues", type: "EXPENSE" },
+  { code: "602", nameAr: "التغليف والمواد الاستهلاكية", nameFr: "Emballages et fournitures", type: "EXPENSE" },
+  { code: "623", nameAr: "الإشهار والتسويق", nameFr: "Publicité et marketing", type: "EXPENSE" },
+  { code: "624", nameAr: "مصاريف النقل والتوصيل", nameFr: "Transports de biens et livraison", type: "EXPENSE" },
+  { code: "627", nameAr: "عمولات وخدمات مصرفية وتوصيل", nameFr: "Commissions et services assimilés", type: "EXPENSE" },
+  { code: "631", nameAr: "أجور المستخدمين", nameFr: "Rémunérations du personnel", type: "EXPENSE" },
+  { code: "613", nameAr: "الإيجارات", nameFr: "Locations", type: "EXPENSE" },
+  { code: "658", nameAr: "أعباء أخرى / خسائر المرتجعات", nameFr: "Autres charges / Pertes retours", type: "EXPENSE" },
+  { code: "700", nameAr: "مبيعات البضائع (رقم الأعمال)", nameFr: "Ventes de marchandises", type: "REVENUE" },
+  { code: "709", nameAr: "تخفيضات ومرتجعات المبيعات", nameFr: "RRR et retours sur ventes", type: "REVENUE" },
+];
+
+export function buildTenantScfAccounts(tenantId: string): ScfAccount[] {
+  return DEFAULT_SCF_ACCOUNTS.map((acc) => ({
+    id: `scf-${tenantId}-${acc.code}`,
+    tenantId,
+    code: acc.code,
+    nameAr: acc.nameAr,
+    nameFr: acc.nameFr,
+    type: acc.type,
+    isSystem: true,
+  }));
+}
+
+export const EXPENSE_CATEGORY_TO_SCF: Record<string, { code: string; nameAr: string }> = {
+  ADS: { code: "623", nameAr: "الإشهار والتسويق" },
+  PACKAGING: { code: "602", nameAr: "التغليف والمواد الاستهلاكية" },
+  DELIVERY: { code: "624", nameAr: "مصاريف النقل والتوصيل" },
+  SALARIES: { code: "631", nameAr: "أجور المستخدمين" },
+  RENT: { code: "613", nameAr: "الإيجارات" },
+  SOFTWARE: { code: "627", nameAr: "عمولات وخدمات" },
+  TAXES: { code: "445", nameAr: "الضرائب والرسوم" },
+  SUPPLIES: { code: "602", nameAr: "التغليف والمواد الاستهلاكية" },
+  RETURNS_LOSS: { code: "658", nameAr: "خسائر المرتجعات" },
+  OTHER: { code: "658", nameAr: "أعباء تشغيلية أخرى" },
+};
