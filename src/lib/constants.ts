@@ -1,4 +1,5 @@
-import type { Plan, ScfAccount, AccountType } from "./types";
+import type { Plan, ScfAccount } from "./types";
+import { FULL_SCF_ACCOUNTS } from "./scf";
 
 export const ALGERIAN_WILAYAS = [
   "01 - أدرار", "02 - الشلف", "03 - الأغواط", "04 - أم البواقي", "05 - باتنة",
@@ -166,31 +167,8 @@ export const DEFAULT_PLANS: Plan[] = [
   },
 ];
 
-// Algerian SCF (Système Comptable Financier) Chart of Accounts
-export const DEFAULT_SCF_ACCOUNTS: Array<{
-  code: string;
-  nameAr: string;
-  nameFr: string;
-  type: AccountType;
-}> = [
-  { code: "300", nameAr: "مخزونات البضائع", nameFr: "Stocks de marchandises", type: "ASSET" },
-  { code: "401", nameAr: "موردو المخزونات والخدمات", nameFr: "Fournisseurs de stocks et services", type: "LIABILITY" },
-  { code: "411", nameAr: "الزبائن", nameFr: "Clients", type: "ASSET" },
-  { code: "4112", nameAr: "مستحقات لدى شركات التوصيل", nameFr: "Créances transporteurs COD", type: "ASSET" },
-  { code: "445", nameAr: "الدولة - الرسوم على رقم الأعمال (TVA)", nameFr: "État - TVA", type: "LIABILITY" },
-  { code: "512", nameAr: "البنوك والحسابات الجارية (CCP / البنك)", nameFr: "Banques et comptes courants", type: "ASSET" },
-  { code: "530", nameAr: "الصندوق", nameFr: "Caisse", type: "ASSET" },
-  { code: "600", nameAr: "مشتريات البضائع المباعة (COGS)", nameFr: "Achats de marchandises vendues", type: "EXPENSE" },
-  { code: "602", nameAr: "التغليف والمواد الاستهلاكية", nameFr: "Emballages et fournitures", type: "EXPENSE" },
-  { code: "623", nameAr: "الإشهار والتسويق", nameFr: "Publicité et marketing", type: "EXPENSE" },
-  { code: "624", nameAr: "مصاريف النقل والتوصيل", nameFr: "Transports de biens et livraison", type: "EXPENSE" },
-  { code: "627", nameAr: "عمولات وخدمات مصرفية وتوصيل", nameFr: "Commissions et services assimilés", type: "EXPENSE" },
-  { code: "631", nameAr: "أجور المستخدمين", nameFr: "Rémunérations du personnel", type: "EXPENSE" },
-  { code: "613", nameAr: "الإيجارات", nameFr: "Locations", type: "EXPENSE" },
-  { code: "658", nameAr: "أعباء أخرى / خسائر المرتجعات", nameFr: "Autres charges / Pertes retours", type: "EXPENSE" },
-  { code: "700", nameAr: "مبيعات البضائع (رقم الأعمال)", nameFr: "Ventes de marchandises", type: "REVENUE" },
-  { code: "709", nameAr: "تخفيضات ومرتجعات المبيعات", nameFr: "RRR et retours sur ventes", type: "REVENUE" },
-];
+// Algerian SCF (Système Comptable Financier) Chart of Accounts — full official dataset + ContaDZ aliases
+export const DEFAULT_SCF_ACCOUNTS = FULL_SCF_ACCOUNTS;
 
 export function buildTenantScfAccounts(tenantId: string): ScfAccount[] {
   return DEFAULT_SCF_ACCOUNTS.map((acc) => ({

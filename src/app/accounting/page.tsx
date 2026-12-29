@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Printer } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus, Printer, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { SCF_CLASSES, SCF_METADATA } from "@/lib/scf";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { FinancialSummary, LedgerAccountSummary } from "@/lib/accounting";
 import type { JournalEntry, ScfAccount } from "@/lib/types";
@@ -27,6 +28,31 @@ export default function AccountingPage() {
   const [creditAcc, setCreditAcc] = useState("530");
   const [amount, setAmount] = useState(0);
   const [err, setErr] = useState<string | null>(null);
+  const [scfSearch, setScfSearch] = useState("");
+  const [scfClass, setScfClass] = useState<number | "ALL">("ALL");
+
+  const filteredScfAccounts = useMemo(() => {
+    const accounts = data?.accounts ?? [];
+    const q = scfSearch.trim().toLowerCase();
+    return accounts.filter((a) => {
+      if (scfClass !== "ALL" && Number(a.code[0]) !== scfClass) return false;
+      if (!q) return true;
+      return (
+        a.code.toLowerCase().includes(q) ||
+        a.nameAr.toLowerCase().includes(q) ||
+        a.nameFr.toLowerCase().includes(q)
+      );
+    });
+  }, [data?.accounts, scfSearch, scfClass]);
+
+  const scfClassCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const a of data?.accounts ?? []) {
+      const c = Number(a.code[0]);
+      if (c >= 1 && c <= 7) counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+    return counts;
+  }, [data?.accounts]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/accounting", { cache: "no-store" });
@@ -142,7 +168,7 @@ export default function AccountingPage() {
           { id: "pnl", label: "حساب النتائج والتدفقات" },
           { id: "journal", label: `دفتر اليومية (${data?.journalEntries.length ?? 0})` },
           { id: "ledger", label: "دفتر الأستاذ" },
-          { id: "scf", label: "دليل الحسابات SCF" },
+          { id: "scf", label: `دليل الحسابات SCF (${data?.accounts.length ?? 0})` },
         ].map((item) => (
           <button
             key={item.id}
@@ -273,27 +299,113 @@ export default function AccountingPage() {
           </table>
         </div>
       ) : (
-        <div className="card overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-              <tr>
-                <th className="p-3 text-start">الرمز (SCF)</th>
-                <th className="p-3 text-start">التسمية بالعربية</th>
-                <th className="p-3 text-start">Désignation (FR)</th>
-                <th className="p-3 text-start">الطبيعة</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.accounts.map((a) => (
-                <tr key={a.code}>
-                  <td className="p-3 font-mono font-bold text-brand-blue">{a.code}</td>
-                  <td className="p-3 font-medium">{a.nameAr}</td>
-                  <td className="p-3 text-slate-500">{a.nameFr}</td>
-                  <td className="p-3 text-xs font-bold">{a.type}</td>
-                </tr>
+        <div className="space-y-4">
+          <div className="card p-4 space-y-3 no-print">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-slate-900">
+                  {SCF_METADATA.titre} (v{SCF_METADATA.version})
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {SCF_METADATA.reference_legale} — {SCF_METADATA.autorite}
+                </p>
+              </div>
+              <div className="relative w-full md:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
+                <input
+                  value={scfSearch}
+                  onChange={(e) => setScfSearch(e.target.value)}
+                  placeholder="ابحث بالرمز أو التسمية (AR / FR)..."
+                  className="input-field ps-9 text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => setScfClass("ALL")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  scfClass === "ALL"
+                    ? "bg-brand-blue text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                الكل ({data.accounts.length})
+              </button>
+              {SCF_CLASSES.map((cl) => (
+                <button
+                  key={cl.code}
+                  onClick={() => setScfClass(cl.code)}
+                  title={cl.titleFr}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    scfClass === cl.code
+                      ? "bg-brand-blue text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  الصنف {cl.code}: {cl.titleAr} ({scfClassCounts.get(cl.code) ?? 0})
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                  <tr>
+                    <th className="p-3 text-start">الرمز (SCF)</th>
+                    <th className="p-3 text-start">التسمية بالعربية</th>
+                    <th className="p-3 text-start">Désignation (FR)</th>
+                    <th className="p-3 text-start">الصنف</th>
+                    <th className="p-3 text-start">الطبيعة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredScfAccounts.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-slate-400">
+                        {t.common.noData}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredScfAccounts.map((a) => {
+                      const isMain = a.code.length === 2;
+                      return (
+                        <tr
+                          key={a.code}
+                          className={isMain ? "bg-slate-50/70" : "hover:bg-slate-50/40"}
+                        >
+                          <td className="p-3 font-mono font-bold text-brand-blue whitespace-nowrap">
+                            {a.code}
+                          </td>
+                          <td
+                            className={`p-3 ${
+                              isMain ? "font-bold text-slate-900" : "font-medium text-slate-700 ps-6"
+                            }`}
+                          >
+                            {a.nameAr}
+                          </td>
+                          <td
+                            className={`p-3 ${
+                              isMain ? "font-semibold text-slate-700" : "text-slate-500"
+                            }`}
+                          >
+                            {a.nameFr}
+                          </td>
+                          <td className="p-3 text-xs text-slate-500 whitespace-nowrap">
+                            {a.code[0]}
+                          </td>
+                          <td className="p-3 text-xs font-bold whitespace-nowrap">
+                            {a.type}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
     </AppShell>

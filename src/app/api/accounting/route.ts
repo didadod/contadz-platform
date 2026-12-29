@@ -5,7 +5,7 @@ import {
   buildGeneralLedger,
   calculateFinancialSummary,
 } from "@/lib/accounting";
-import { buildTenantScfAccounts } from "@/lib/constants";
+import { mergeMissingScfAccounts } from "@/lib/scf";
 import { appendAuditLog, mutateDb, readDb } from "@/lib/db/store";
 import { generateId, round2 } from "@/lib/utils";
 
@@ -32,10 +32,10 @@ export async function GET() {
   const db = await readDb();
   const tenantId = auth.user.tenantId;
 
-  let accounts = db.scfAccounts.filter((a) => a.tenantId === tenantId);
-  if (accounts.length === 0) {
-    accounts = buildTenantScfAccounts(tenantId);
-  }
+  const accounts = mergeMissingScfAccounts(
+    tenantId,
+    db.scfAccounts.filter((a) => a.tenantId === tenantId)
+  );
   const orders = db.orders.filter((o) => o.tenantId === tenantId);
   const expenses = db.expenses.filter((e) => e.tenantId === tenantId);
   const journalEntries = db.journalEntries

@@ -12,6 +12,7 @@ import {
 } from "./accounting";
 import { generateAiResponse } from "./ai-engine";
 import { buildTenantScfAccounts, DEFAULT_PLANS } from "./constants";
+import { mergeMissingScfAccounts } from "./scf";
 import type {
   AuditLog,
   DatabaseSchema,
@@ -1017,8 +1018,10 @@ async function handleApi(
 
   // ACCOUNTING
   if (pathname === "/api/accounting" && method === "GET") {
-    let accounts = db.scfAccounts.filter((a) => a.tenantId === tenantId);
-    if (accounts.length === 0) accounts = buildTenantScfAccounts(tenantId);
+    const accounts = mergeMissingScfAccounts(
+      tenantId,
+      db.scfAccounts.filter((a) => a.tenantId === tenantId)
+    );
     const orders = db.orders.filter((o) => o.tenantId === tenantId);
     const expenses = db.expenses.filter((e) => e.tenantId === tenantId);
     const journalEntries = db.journalEntries
